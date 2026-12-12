@@ -126,3 +126,33 @@
     align-items: center;
     justify-content: center;
 }
+
+/* K2: Skills section rows */
+.settings-skill-row {
+    margin-bottom: 6px;
+    padding: 6px 8px;
+    background-color: var(--aifam-surface-sunken);
+    border-width: 1px;
+    border-color: var(--aifam-border);
+    border-radius: 4px;
+}
+
+.settings-skill-row__source {
+    margin-left: 8px;
+    font-size: 10px;
+    color: var(--aifam-text-muted);
+}
+
+.settings-skill-row__detail {
+    margin-left: 18px;
+    font-size: 11px;
+    white-space: normal;
+    color: var(--aifam-text-muted);
+}
+
+.settings-skill-issue {
+    font-size: 11px;
+    white-space: normal;
+    color: var(--aifam-text-faint);
+    margin-bottom: 2px;
+}

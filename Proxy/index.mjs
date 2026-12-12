@@ -7,7 +7,22 @@
 // invoke mode. Replaces the prior Python handler that called response.read() and buffered
 // everything, defeating end-to-end streaming.
 
-const TOOL_ITEM_TYPES = new Set(['function_call', 'function_call_output']);
+// Items in a message's content array that become top-level Responses input items. `reasoning`
+// is replayed verbatim (encrypted reasoning the model continues from on the next tool round).
+const TOOL_ITEM_TYPES = new Set(['function_call', 'function_call_output', 'reasoning']);
+
+// Mirrors ModelCapabilities.ParseGptVersion / IsOpenAIReasoningModel / SupportsAssistantPhase.
+function gptVersion(model) {
+    const m = /^gpt-(\d+)(?:\.(\d+))?/.exec((model ?? '').toString().trim().toLowerCase());
+    if (!m) return 0;
+    return Number(m[1]) + (m[2] ? Number(m[2]) / Math.pow(10, m[2].length) : 0);
+}
+function isOpenAIReasoningModel(model) {
+    return gptVersion(model) >= 5 || /^o\d/.test((model ?? '').toString().trim().toLowerCase());
+}
+function supportsAssistantPhase(model) {
+    return gptVersion(model) >= 5.4;
+}
 
 // 14 minutes — leaves 60s headroom under the 15min API Gateway max.
 const UPSTREAM_TIMEOUT_MS = 14 * 60 * 1000;
@@ -86,7 +101,7 @@ function defaultTextType(role) {
     return role === 'assistant' ? 'output_text' : 'input_text';
 }
 
-function openaiMessagesToResponsesInput(messages) {
+function openaiMessagesToResponsesInput(messages, supportsPhase) {
     const items = [];
     for (const msg of messages ?? []) {
         const role = ((msg?.role ?? '').toString().trim().toLowerCase()) || 'user';
@@ -99,9 +114,30 @@ function openaiMessagesToResponsesInput(messages) {
                 p && typeof p === 'object' && TOOL_ITEM_TYPES.has((p.type ?? '').toLowerCase())
             );
             if (toolItems.length > 0) {
-                for (const part of toolItems) {
+                // Walk the parts in order: reasoning, then the preamble message (with its phase),
+                // then the calls it introduces — the order the model produced them.
+                let pendingText = [];
+                let pendingPhase = null;
+                const flushText = () => {
+                    if (pendingText.length === 0) return;
+                    const message = { role: 'assistant', content: pendingText };
+                    if (supportsPhase && pendingPhase) message.phase = pendingPhase;
+                    items.push(message);
+                    pendingText = [];
+                    pendingPhase = null;
+                };
+                for (const part of content) {
+                    if (!part || typeof part !== 'object') continue;
                     const t = (part.type ?? '').toLowerCase();
-                    if (t === 'function_call') {
+                    if (t === 'output_text') {
+                        pendingText.push({ type: 'output_text', text: part.text ?? '' });
+                        pendingPhase = part.phase ?? pendingPhase;
+                        continue;
+                    }
+                    flushText();
+                    if (t === 'reasoning') {
+                        items.push(part);
+                    } else if (t === 'function_call') {
                         items.push({
                             type: 'function_call',
                             call_id: part.call_id ?? part.id,
@@ -116,10 +152,7 @@ function openaiMessagesToResponsesInput(messages) {
                         });
                     }
                 }
-                const textParts = content
-                    .filter(p => p && typeof p === 'object' && (p.type ?? '').toLowerCase() === 'output_text')
-                    .map(p => ({ type: 'output_text', text: p.text ?? '' }));
-                if (textParts.length > 0) items.push({ role: 'assistant', content: textParts });
+                flushText();
                 continue;
             }
 
@@ -142,7 +175,10 @@ function openaiMessagesToResponsesInput(messages) {
         }
 
         const text = content == null ? '' : (typeof content === 'string' ? content : String(content));
-        items.push({ role, content: [{ type: textType, text }] });
+        const item = { role, content: [{ type: textType, text }] };
+        // A plain-text assistant turn in history is a completed answer from an earlier turn.
+        if (supportsPhase && role === 'assistant') item.phase = 'final_answer';
+        items.push(item);
     }
     return items;
 }
@@ -154,7 +190,8 @@ function buildClaudeRequest(requestData, modelName, isStreaming) {
         max_tokens: requestData.max_tokens ?? requestData.max_output_tokens ?? 4096
     };
     if (requestData.system) req.system = requestData.system;
-    if (requestData.temperature != null) req.temperature = requestData.temperature;
+    // Anthropic rejects temperature on any request that enables thinking.
+    if (requestData.temperature != null && requestData.thinking == null) req.temperature = requestData.temperature;
     if (isStreaming) req.stream = true;
     if (Array.isArray(requestData.tools) && requestData.tools.length > 0) req.tools = requestData.tools;
     if (requestData.tool_choice != null) req.tool_choice = requestData.tool_choice;
@@ -175,9 +212,15 @@ function buildOpenAIRequest(requestData, modelName, isStreaming) {
     const { instructions, nonSystem } = extractSystemAndNonSystem(requestData);
     const req = {
         model: modelName,
-        input: openaiMessagesToResponsesInput(nonSystem),
+        input: openaiMessagesToResponsesInput(nonSystem, supportsAssistantPhase(modelName)),
         stream: isStreaming
     };
+    // Stateless: nothing stored server-side; reasoning items come back with encrypted_content so
+    // the tool loop can replay them (replaying by id would 404 for non-storing organizations).
+    if (isOpenAIReasoningModel(modelName)) {
+        req.store = false;
+        req.include = ['reasoning.encrypted_content'];
+    }
     if (instructions) req.instructions = instructions;
     if (requestData.temperature != null) req.temperature = requestData.temperature;
     req.max_output_tokens =
@@ -293,7 +336,7 @@ const handlerImpl = async (rawEvent, responseStream, _context) => {
 
         // ---- Build upstream request ----
         const isStreaming = requestData.stream !== false; // default true
-        const modelName = requestData.model ?? (provider === 'Claude' ? 'claude-opus-5' : 'gpt-5.6-sol');
+        const modelName = requestData.model ?? (provider === 'Claude' ? 'claude-opus-5-5' : 'gpt-6-sol');
 
         let apiUrl;
         let upstreamHeaders;

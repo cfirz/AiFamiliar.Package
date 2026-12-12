@@ -33,7 +33,7 @@ Replace the placeholder API key with a real one before saving.
     "Content-Type": "application/json",
     "X-Provider": "OpenAI"
   },
-  "body": "{\"model\":\"gpt-5.5\",\"messages\":[{\"role\":\"user\",\"content\":\"Say hello in one sentence.\"}],\"stream\":true,\"max_output_tokens\":100}",
+  "body": "{\"model\":\"gpt-6-sol\",\"messages\":[{\"role\":\"user\",\"content\":\"Say hello in one sentence.\"}],\"stream\":true,\"max_output_tokens\":100}",
   "isBase64Encoded": false
 }
 ```
@@ -49,7 +49,7 @@ Replace the placeholder API key with a real one before saving.
     "Content-Type": "application/json",
     "X-Provider": "OpenAI"
   },
-  "body": "{\"model\":\"gpt-5.5\",\"messages\":[{\"role\":\"user\",\"content\":\"Say hello in one sentence.\"}],\"stream\":false,\"max_output_tokens\":100}",
+  "body": "{\"model\":\"gpt-6-sol\",\"messages\":[{\"role\":\"user\",\"content\":\"Say hello in one sentence.\"}],\"stream\":false,\"max_output_tokens\":100}",
   "isBase64Encoded": false
 }
 ```
@@ -65,7 +65,7 @@ Replace the placeholder API key with a real one before saving.
     "Content-Type": "application/json",
     "X-Provider": "Claude"
   },
-  "body": "{\"model\":\"claude-haiku-4-5\",\"messages\":[{\"role\":\"user\",\"content\":\"Say hello in one sentence.\"}],\"stream\":true,\"max_tokens\":100}",
+  "body": "{\"model\":\"claude-haiku-5-5\",\"messages\":[{\"role\":\"user\",\"content\":\"Say hello in one sentence.\"}],\"stream\":true,\"max_tokens\":100}",
   "isBase64Encoded": false
 }
 ```

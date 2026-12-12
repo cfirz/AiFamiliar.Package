@@ -117,7 +117,7 @@ curl -N -X POST https://YOUR_INVOKE_URL/suggest \
   -H "Content-Type: application/json" \
   -H "X-Provider: OpenAI" \
   -d '{
-    "model": "gpt-5.5",
+    "model": "gpt-6-sol",
     "messages": [{"role":"user","content":"Count slowly to ten."}],
     "stream": true,
     "max_output_tokens": 200
@@ -134,7 +134,7 @@ curl -N -X POST https://YOUR_INVOKE_URL/suggest \
   -H "Content-Type: application/json" \
   -H "X-Provider: Claude" \
   -d '{
-    "model": "claude-haiku-4-5",
+    "model": "claude-haiku-5-5",
     "messages": [{"role":"user","content":"Count slowly to ten."}],
     "stream": true,
     "max_tokens": 200

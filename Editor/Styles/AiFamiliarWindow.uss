@@ -542,6 +542,37 @@
     -unity-text-align: middle-center;
 }
 
+/* Transient composer hint (PromptInputPanel.ShowInlineHint), e.g. why a picked slash command
+   inserted nothing. Floats just above the composer like the pickers, so it never shifts layout;
+   the side insets match .prompt-field's margins. */
+.prompt-inline-hint {
+    position: absolute;
+    left: 3px;
+    right: 3px;
+    bottom: 100%;
+    margin-bottom: 4px;
+    padding-left: 8px;
+    padding-right: 8px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+    font-size: 11px;
+    white-space: normal;
+    color: var(--aifam-text-secondary);
+    background-color: var(--aifam-surface-raised);
+    border-left-width: 2px;
+    border-right-width: 1px;
+    border-top-width: 1px;
+    border-bottom-width: 1px;
+    border-left-color: var(--aifam-warning);
+    border-right-color: var(--aifam-border-strong);
+    border-top-color: var(--aifam-border-strong);
+    border-bottom-color: var(--aifam-border-strong);
+    border-top-left-radius: 6px;
+    border-top-right-radius: 6px;
+    border-bottom-left-radius: 6px;
+    border-bottom-right-radius: 6px;
+}
+
 /* Prompt label */
 .prompt-label {
     margin-bottom: 5px;

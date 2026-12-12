@@ -233,7 +233,11 @@
 .activity-card__header-result {
     flex-grow: 1;
     flex-shrink: 1;
-    min-width: 0;
+    /* Takes what the title leaves, and never less than 40% of the row: sized by content, a
+       long title (a file path) and the result shrank each other in proportion and the
+       result could end up with almost nothing. */
+    flex-basis: 0;
+    min-width: 40%;
     margin-left: 12px;
     font-size: 11px;
     color: var(--aifam-text-faint);
@@ -340,6 +344,11 @@
     padding-bottom: 9px;
     padding-left: 12px;
     padding-right: 10px;
+}
+
+.activity-card--boxed .activity-card__header-result {
+    flex-basis: auto;
+    min-width: 0;
 }
 
 .activity-card--boxed .activity-card__title {
