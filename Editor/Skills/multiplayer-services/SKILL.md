@@ -13,16 +13,14 @@ tools: [packages, docs, build]
 
 ## When this applies
 
-The user wants online play: players create or join a game by code, a list or quick join, connect through Relay, or
-the project still uses the standalone Lobby, Relay or Matchmaker packages. The Multiplayer Services SDK
-(`com.unity.services.multiplayer`) unites Lobby, Relay and Matchmaker behind one **Sessions** API; the session
-creates the lobby, keeps its heartbeat, allocates Relay and starts the netcode. These products change fast: read the
-current pages with `unity_docs` (`url`, the Docs list below) before writing code.
+Online play (join by code, list or quick join, through Relay), or a project on the standalone Lobby, Relay or
+Matchmaker packages. The Multiplayer Services SDK (`com.unity.services.multiplayer`) puts them behind one **Sessions**
+API: a session creates the lobby, keeps its heartbeat, allocates Relay and starts the netcode. These products change
+fast: read the current pages with `unity_docs` (`url`, the Docs list below) before writing code.
 
-Check what is there: `list_packages` with `name:"multiplayer"`, `name:"netcode"` and `name:"services"`, then
-`search_packages` for the version this Editor gets. This guide was checked against **Multiplayer Services 2.4.1**
-(16 October 2026). `grep` for `Lobbies.Instance`, `Relay.Instance` or `RelayServerData`: hits are
-standalone-SDK code (Lobby 1.3.0 and Relay 1.2.0 are the last releases, February 2025).
+Check: `list_packages` with `name:"multiplayer"`, `"netcode"` and `"services"`, then `search_packages` for this
+Editor's version. Checked against **Multiplayer Services 2.4.1** (16 October 2026). `grep` hits for `Lobbies.Instance`,
+`Relay.Instance` or `RelayServerData` are standalone-SDK code (last releases Lobby 1.3.0, Relay 1.2.0, Feb 2025).
 
 Decisions to make with the user:
 
@@ -77,9 +75,8 @@ Decisions to make with the user:
    `await host.SavePropertiesAsync();` Public, Member or Private visibility. A session holds 20 properties, of which
    5 string and 5 number can be indexed (queryable with `FilterField.StringIndex1`...); an indexed value is limited
    to 128 B, others to 2 KB. `WithPlayerName()` shares display names as player properties.
-8. **Leave and reconnect:** `await session.LeaveAsync();` (a leaving host hands the session to a random member; the
-   last player out deletes it). After a drop, `GetJoinedSessionIdsAsync()` and
-   `MultiplayerService.Instance.ReconnectToSessionAsync(id)` within the disconnect removal time (120 s by default).
+8. **Leave and reconnect:** `await session.LeaveAsync();` (a leaving host hands over to a random member; the last
+   out deletes it). After a drop, `GetJoinedSessionIdsAsync()`, then `ReconnectToSessionAsync(id)` within 120 s.
 9. **Dedicated server builds:** the user creates a Dedicated Server Build Profile (its module installed from Unity
    Hub); `manage_build_settings` `action:"set_active_profile"` `profile:"Assets/..."` as the last call of its plan
    step, then `build_player`; switch back with `set_active_profile` `profile:"platform"` (or the client profile)
@@ -87,25 +84,33 @@ Decisions to make with the user:
 
 ## Migrating from Lobby, Relay or Matchmaker packages
 
-Unity's order: remove the old package, install Multiplayer Services, then fix the code. `remove_package` with
-`dry_run` lists the asmdefs that reference it; each removal is the last call of its own plan step. Code changes
-(one plan step, after the install): `Lobbies.Instance` becomes `LobbyService.Instance`; `Relay.Instance` becomes
-`RelayService.Instance`; `new RelayServerData(allocation, connectionType)` becomes
-`allocation.ToRelayServerData(connectionType)` (`Unity.Services.Relay.Models.AllocationUtils`); asmdef references
-move to the Multiplayer Services assembly. Scripts won't compile between those steps. Then consider replacing the
-hand-made ticket, lobby, heartbeat and allocation flow with one session call (the migration page has the table).
+Unity's order: remove the old package (`remove_package` `dry_run` lists the asmdefs using it; each removal ends its
+own plan step), install Multiplayer Services, then fix the code in one step: `Lobbies.Instance` to
+`LobbyService.Instance`, `Relay.Instance` to `RelayService.Instance`, `new RelayServerData(allocation, connectionType)`
+to `allocation.ToRelayServerData(connectionType)` (`Unity.Services.Relay.Models.AllocationUtils`); asmdef references move
+to the Multiplayer Services assembly. Scripts won't compile in between. Then consider one session call in place of
+the hand-made ticket, lobby, heartbeat and allocation flow (the migration page has the table).
 
 ## Verify
 
 - `set_play_mode` `action:"play"` (needs Settings > Allow Play Mode Control), then on the next turn `get_console`:
   the sign-in line, the session ID and join code, no `SessionException`; stop with `set_play_mode` `action:"stop"`.
 - **Sessions Viewer** (**Services > Multiplayer > Sessions Viewer**) shows the joined session in Play mode.
-- **Two players on one machine with Multiplayer Play Mode:** **Window > Multiplayer > Play Mode Scenarios** (MPPM 1.6
-  on Unity 6.0 also has **Multiplayer Play Mode**, where the user enables Player 2), up to four Editor players. The
-  user clicks the game's Host button, then Join (with the code) in Player 2's window: the model can't drive it, and
-  `capture_screenshot` shows the main Game view only. Both logging one PlayerId means a shared anonymous sign-in:
-  give each instance its own Authentication profile (`InitializationOptions.SetProfile`, e.g. from MPPM's `-name`).
-- A device or standalone build: `get_build_settings`, then `build_player`.
+- Two players on one machine: *Multiplayer Play Mode* below. A build: `get_build_settings`, then `build_player`.
+
+## Multiplayer Play Mode (local players)
+
+No tool drives it (no public API for scenarios or virtual players): the user starts the players; `get_console` and
+`capture_screenshot` see the main Editor only.
+
+- **Players:** up to four on one machine, the main Editor plus virtual players (each its own Editor process).
+  **Window > Multiplayer > Play Mode Scenarios** (MPPM 1.6 on Unity 6.0 also has **Multiplayer Play Mode**, where
+  Player 2 is enabled); a scenario picks which instances start together.
+- **Tags tell players apart:** the user tags each player (e.g. `Host`); code reads `Unity.Multiplayer.PlayMode.`
+  `CurrentPlayer` (on Unity 6.3 an engine class: `ReadOnlyTags()`, `Tags`, `IsMainEditor`; else ask `unity_api`).
+  Auto-host when tagged `Host`, else join; untagged players and builds take the default path.
+- **Test:** the user clicks Host, then Join (with the code) in Player 2. One PlayerId in both logs means a shared
+  anonymous sign-in: give each player its own profile (`InitializationOptions.SetProfile`, e.g. from MPPM's `-name`).
 
 ## Pitfalls
 
@@ -118,8 +123,7 @@ hand-made ticket, lobby, heartbeat and allocation flow with one session call (th
 
 ## Docs
 
-`unity_docs` (the `docs` family) reads these with `url`; Lobby and Relay have no index of their own, their guides
-are in the Multiplayer Services index. Package pages are pinned per Editor line, as labelled.
+`unity_docs` (`docs` family) reads these with `url`; Lobby and Relay guides are in the Multiplayer Services index.
 
 - [Multiplayer Services docs index (llms.txt)](https://docs.unity.com/en-us/mps-sdk/llms.txt)
 - [Get started](https://docs.unity.com/en-us/mps-sdk/get-started.md)

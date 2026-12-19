@@ -1,6 +1,6 @@
 {
   "name": "com.cfirz.aifamiliar",
-  "version": "1.52.0",
+  "version": "1.53.0",
   "displayName": "AI Familiar",
   "unity": "6000.0",
   "description": "An AI assistant inside the Unity Editor. Ask questions, get recommended actions, or approve multi-step plans that edit files and scenes — every change staged for your review before it lands. Bring your own API key (cloud or local models); keys stay on your machine.",

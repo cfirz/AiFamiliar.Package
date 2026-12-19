@@ -11,6 +11,7 @@ This folder ships with these skills:
   `render-graph-review` (reviewing renderer features and passes for the render graph API) and
   `shader-graph-custom-nodes` (Custom Function nodes and their HLSL files).
 - 2D: `pixel-perfect-2d`, `sprite-slicing`, `sprite-atlases`, `tile-palettes` and `rule-tiles`.
+- World building: `terrain-authoring` (texture layers, trees, grass and detail meshes, and holes on a terrain).
 
 AI Familiar also reads project skills from
 `Assets/AiFamiliarData/Skills/<name>/SKILL.md` (tracked by git, so a team shares them) and, when
